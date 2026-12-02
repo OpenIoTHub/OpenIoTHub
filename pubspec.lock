@@ -357,10 +357,10 @@ packages:
     dependency: "direct main"
     description:
       name: dartssh2
-      sha256: aa98e1b859d65b261f8af9f880160ff9ac515a2da2467a1e8f0c27d665e17b2d
+      sha256: ce7347d76fd7115994f3785b3b7b7c61e957641faa01a2ce066699609f2b45be
       url: "https://pub.flutter-io.cn"
     source: hosted
-    version: "2.17.0"
+    version: "2.22.5"
   dartx:
     dependency: transitive
     description:
@@ -1228,6 +1228,13 @@ packages:
       relative: true
     source: path
     version: "0.0.10+5"
+  openiothub_service:
+    dependency: "direct main"
+    description:
+      path: "../openiothub_service"
+      relative: true
+    source: path
+    version: "0.1.0"
   package_config:
     dependency: transitive
     description:
