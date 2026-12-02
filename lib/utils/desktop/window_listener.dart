@@ -5,8 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:openiothub/network/openiothub/openiothub_service_holder.dart';
 import 'package:window_manager/window_manager.dart';
 
-/// 桌面端窗口事件监听器。关闭窗口时先关闭访问端服务（断开网关会话、释放端口映射），
-/// 再直接退出进程，避免本机网关所在的 Go FFI 后台 Isolate 在主窗口关闭后残留。
+/// 桌面端窗口事件监听器。关闭窗口时先关闭访问端服务与内嵌网关
+/// （断开会话、释放端口映射和监听），再退出进程。
 class OpenIoTHubWindowListener extends WindowListener {
   bool _closing = false;
 

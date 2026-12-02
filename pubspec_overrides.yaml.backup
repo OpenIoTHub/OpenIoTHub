@@ -1,6 +1,4 @@
 dependency_overrides:
-  openiothub_mobile_service:
-    path: ./packages/openiothub_mobile_service
   openiothub_constants:
     path: ./packages/openiothub_constants
   openiothub_plugin:

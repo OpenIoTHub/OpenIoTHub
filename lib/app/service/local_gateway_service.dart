@@ -1,65 +1,44 @@
 import 'dart:io';
-import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
-import 'package:openiothub_mobile_service/openiothub_mobile_service.dart'
-    as openiothub_mobile_service;
-import 'package:path_provider/path_provider.dart';
+import 'package:openiothub/core/config/config.dart';
+import 'package:openiothub/network/openiothub/openiothub_service_holder.dart';
 
-// 本机网关（「本机作为网关」）的启动入口，也是全应用唯一加载 Go 动态库的地方。
-//
-// 现状：访问端服务已经改由纯 Dart 的 openiothub_service 在进程内提供
-// （见 lib/network/openiothub/openiothub_service_holder.dart），Go 动态库只为它内嵌的
-// gateway-go 保留：gRPC `GatewayLoginManager` 监听 [Config.gatewayGrpcPort]（55443），
-// 并以 `_openiothub-gateway._tcp` 在局域网通告自己。应用经
-// lib/network/gateway/gateway_login_manager.dart 让它登录服务器。
-//
-// Go 库只导出一个无参的 `Run()`，无法只启动网关：它同时还会拉起自己的访问端服务并监听 2080
-// （HTTP + gRPC）。应用已不再使用那个端口，Dart 服务的 WebSocket API 为此改用
-// [Config.webRestfulPort]（2081）。
-//
-// 替换点：Dart 版内嵌网关就绪后，把 [startLocalGatewayService] 的实现换成启动 Dart 网关，
-// 删除 [openIoTHubMobileServiceIsolateEntry] 与 pubspec 里的 openiothub_mobile_service 依赖即可；
-// [Config.webRestfulPort] 也可以改回 2080。
-
-/// 同一 Android 进程内若因前台服务等未退出而再次执行 `main`，不得重复 [Isolate.spawn] 调用原生
-/// [openiothub_mobile_service.run]，否则 Go 层易崩溃，表现为再次点开图标闪退。
-@pragma('vm:entry-point')
-void openIoTHubMobileServiceIsolateEntry(Object? message) {
-  RandomAccessFile? raf;
-  if (message is String && message.isNotEmpty) {
-    try {
-      final file = File(message);
-      file.parent.createSync(recursive: true);
-      raf = file.openSync(mode: FileMode.write);
-      raf.lockSync(FileLock.exclusive);
-      debugPrint(
-        '[OpenIoTHub][mobile_isolate] acquired lock, starting native Run()',
-      );
-    } catch (e) {
-      debugPrint(
-        '[OpenIoTHub][mobile_isolate] lock held by existing isolate, skip Run(): $e',
-      );
-      try {
-        raf?.closeSync();
-      } catch (_) {}
-      return;
-    }
-  }
-  openiothub_mobile_service.run();
-}
-
-/// 启动本机网关。目前是在后台 Isolate 里运行 Go 动态库（`Run()` 不会返回）。
-Future<void> startLocalGatewayService() async {
+/// 启动本机网关（「本机作为网关」）。
+///
+/// 在进程内启动纯 Dart 网关：gRPC [Config.gatewayGrpcPort]（默认 55443）让局域网里的
+/// 其他 App 发现并管理本机，HTTP [Config.gatewayHttpPort]（默认 34323）是扫码页。
+/// 库模式不读配置、不自动登录；凭据仍由 App 用 SharedPreferences 里的 JWT，
+/// 经 GatewayLoginManager.loginServerByToken 注入。
+///
+/// gRPC 端口被占用时退回进程内 API（局域网发现不了本机），HTTP 端口能绑上就仍然监听。
+/// 重复调用是安全的。[stopLocalGatewayService] 与 [OpenIoTHubServiceHolder.close]
+/// 都会回收网关。
+Future<void> startLocalGatewayService({int? grpcPort, int? httpPort}) async {
+  final grpc = grpcPort ?? Config.gatewayGrpcPort;
+  final http = httpPort ?? Config.gatewayHttpPort;
   try {
-    if (Platform.isAndroid) {
-      final dir = await getTemporaryDirectory();
-      final lockPath = '${dir.path}/openiothub_mobile_service.lock';
-      await Isolate.spawn(openIoTHubMobileServiceIsolateEntry, lockPath);
-    } else {
-      await Isolate.spawn(openIoTHubMobileServiceIsolateEntry, null);
+    await openIoTHubService.startGateway(grpcPort: grpc, httpPort: http);
+  } on SocketException catch (e) {
+    debugPrint('startLocalGatewayService: $grpc/$http unavailable: $e');
+    if (openIoTHubService.gateway.grpcPort == 0) {
+      try {
+        await openIoTHubService.startGateway(httpPort: http);
+      } on SocketException catch (e2) {
+        debugPrint('startLocalGatewayService: http $http unavailable: $e2');
+        try {
+          await openIoTHubService.startGateway();
+        } catch (e3, st) {
+          debugPrint('startLocalGatewayService: $e3\n$st');
+        }
+      } catch (e2, st) {
+        debugPrint('startLocalGatewayService: $e2\n$st');
+      }
     }
   } catch (e, st) {
     debugPrint('startLocalGatewayService: $e\n$st');
   }
 }
+
+/// 停止本机网关。之后可以再次 [startLocalGatewayService]。
+Future<void> stopLocalGatewayService() => openIoTHubService.stopGateway();

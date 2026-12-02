@@ -35,16 +35,15 @@ Future<void> init() async {
   }));
 }
 
-/// 启动后台服务：访问端服务（纯 Dart，进程内）与本机网关。
+/// 启动后台服务：访问端服务与本机网关（都是进程内的 Dart 实现）。
 Future<void> initBackgroundService() async {
-  // 访问端服务不再依赖 Go Isolate：这里只需打开内置网页（VNC 等）要用的本机 WebSocket API，
-  // 网关会话在 [loadConfig] 同步配置时建立。
+  // 内置网页（VNC 等）要用的本机 WebSocket API。网关会话在 [loadConfig] 同步配置时建立。
   try {
     await OpenIoTHubServiceHolder.start();
   } catch (e, st) {
     debugPrint('initBackgroundService: $e\n$st');
   }
-  // 本机网关暂时仍由 Go 动态库提供
+  // 本机网关只负责监听；是否用已保存的 JWT 登录由 [initGatewayService] 决定。
   await startLocalGatewayService();
 }
 

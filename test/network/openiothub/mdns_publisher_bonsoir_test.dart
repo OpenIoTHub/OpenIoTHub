@@ -90,6 +90,27 @@ void main() {
     await publisher.unpublish(registration);
   });
 
+  test('同一实例换 TXT 时，先 unpublish 再 publish 会换成新属性', () async {
+    final publisher = newPublisher();
+    await publisher.publish(registration);
+    await publisher.unpublish(registration);
+    await publisher.publish(
+      const MdnsRegistration(
+        instance: 'nas',
+        type: '_http._tcp',
+        port: 18080,
+        txt: ['run_id=abc', 'server_host=127.0.0.1'],
+      ),
+    );
+
+    expect(actions, hasLength(2));
+    expect(actions.first.stopped, isTrue);
+    expect(actions.last.started, isTrue);
+    expect(actions.last.service.attributes['run_id'], 'abc');
+    expect(actions.last.service.attributes['server_host'], '127.0.0.1');
+    expect(publisher.activeCount, 1);
+  });
+
   test('类型带 .local. 后缀时去掉后缀；不是 _xxx._tcp/_udp 的记录跳过', () async {
     final publisher = newPublisher();
     await publisher.publish(

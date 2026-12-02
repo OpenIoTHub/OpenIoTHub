@@ -1,21 +1,25 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:openiothub/core/config/config.dart';
+import 'package:openiothub/core/storage/shared_preferences_keys.dart';
 import 'package:openiothub/network/logging/network_log.dart';
 import 'package:openiothub/network/openiothub/mdns_browser_multicast_dns.dart';
 import 'package:openiothub/network/openiothub/mdns_publisher_bonsoir.dart';
 import 'package:openiothub_service/openiothub_service.dart'
     show
+        GatewayOptions,
         MdnsPublisher,
         NoopMdnsPublisher,
         OpenIoTHubService,
         ServiceOptions,
         SessionOptions;
+import 'package:shared_preferences/shared_preferences.dart';
 
-/// 访问端后台服务的全局单例（纯 Dart 实现，运行在 UI Isolate 里，进程内直接调用）。
+/// 访问端后台服务与内嵌网关的全局单例（纯 Dart，运行在 UI Isolate 里，进程内直接调用）。
 ///
-/// 它替代了原先 Go 动态库在本机 2080 端口上提供的 gRPC 服务：
+/// 它替代了原先 Go 动态库在本机提供的访问端服务：
 /// `SessionManagerClient` ↔ [OpenIoTHubService.sessionManager]、
 /// `CommonDeviceManagerClient` ↔ [OpenIoTHubService.commonDeviceManager]、
 /// `UtilsClient` ↔ [OpenIoTHubService.utils]，方法名与消息类型相同，出错仍抛 `GrpcError`。
@@ -41,7 +45,14 @@ class OpenIoTHubServiceHolder {
 
   static OpenIoTHubService? _service;
   static BonsoirMdnsPublisher? _publisher;
+  static BonsoirMdnsPublisher? _gatewayPublisher;
   static Future<int>? _starting;
+  static Future<void>? _pendingGatewayJwtDeletion;
+
+  /// 最近一次「网关凭据被远端删除」的清理。测试用来等 SharedPreferences 写完。
+  @visibleForTesting
+  static Future<void>? get pendingGatewayJwtDeletion =>
+      _pendingGatewayJwtDeletion;
 
   /// 全局单例；首次访问时创建。创建本身不占用端口，也不产生网络访问。
   static OpenIoTHubService get instance => _service ??= _create();
@@ -49,18 +60,24 @@ class OpenIoTHubServiceHolder {
   static void _log(String message) => netLog('OpenIoTHubService', message);
 
   static OpenIoTHubService _create() {
-    final MdnsPublisher publisher;
+    final MdnsPublisher sessionPublisher;
     if (publishRemoteMdnsToLan) {
-      publisher = _publisher = BonsoirMdnsPublisher();
+      sessionPublisher = _publisher = BonsoirMdnsPublisher();
     } else {
-      publisher = const NoopMdnsPublisher();
+      sessionPublisher = const NoopMdnsPublisher();
     }
+    // 网关通告自己用单独的发布器：会话那边默认不把远程 mDNS 再发布到本机局域网。
+    final gatewayPublisher = _gatewayPublisher = BonsoirMdnsPublisher();
     return OpenIoTHubService(
       options: ServiceOptions(
         session: SessionOptions(
           proxyBindAddress: listenAddress,
-          mdnsPublisher: publisher,
+          mdnsPublisher: sessionPublisher,
           log: _log,
+        ),
+        gateway: GatewayOptions(
+          mdnsPublisher: gatewayPublisher,
+          onGatewayJwtDeleted: _handleGatewayJwtDeleted,
         ),
         mdnsBrowser: MulticastDnsBrowser(),
         log: _log,
@@ -104,17 +121,37 @@ class OpenIoTHubServiceHolder {
     return port;
   }
 
-  /// 关闭服务：断开全部网关会话，释放端口映射、代理端口与 WebSocket API。
+  /// 关闭服务：断开访问端会话与内嵌网关，释放端口映射、代理端口、WebSocket API
+  /// 和 mDNS 通告。
   ///
   /// 之后再访问 [instance] 会得到一个全新的服务。
   static Future<void> close() async {
     final service = _service;
     final publisher = _publisher;
+    final gatewayPublisher = _gatewayPublisher;
     _service = null;
     _publisher = null;
+    _gatewayPublisher = null;
     _starting = null;
-    if (service == null) return;
-    await service.close();
+    _pendingGatewayJwtDeletion = null;
+    if (service != null) await service.close();
     await publisher?.stopAll();
+    await gatewayPublisher?.stopAll();
+  }
+
+  /// 用户在账号里删除了本网关：清掉 App 另外保存的 token，避免下次启动又登录回去。
+  static void _handleGatewayJwtDeleted(String runId) {
+    _pendingGatewayJwtDeletion = _clearStoredGatewayJwt(runId);
+  }
+
+  static Future<void> _clearStoredGatewayJwt(String runId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(SharedPreferencesKey.gatewayJwtKey);
+      await prefs.remove(SharedPreferencesKey.qrCodeForMobileAddKey);
+      _log('gateway jwt deleted ($runId), cleared stored credentials');
+    } catch (e) {
+      _log('clear stored gateway jwt failed: $e');
+    }
   }
 }

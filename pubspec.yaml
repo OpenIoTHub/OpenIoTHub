@@ -19,12 +19,7 @@ dependencies:
     sdk: flutter
   cupertino_icons: ^1.0.5
 
-  # OpenIoTHub 插件（FFI，必须独立）
-  # 访问端服务已改由下面的 openiothub_service（纯 Dart）提供；Go 动态库目前只为其内嵌的
-  # 本机网关（gateway-go，gRPC 55443）保留，见 lib/app/service/local_gateway_service.dart。
-  # 等 Dart 版内嵌网关就绪后删除本依赖。
-  openiothub_mobile_service: ^0.0.10
-  # 访问端后台服务的纯 Dart 实现（进程内直接调用，替代 Go 动态库里的访问端服务）。
+  # 访问端后台服务与内嵌网关的纯 Dart 实现（进程内直接调用）。
   # 该包目前在 OIH 统一工作区内孵化（与本仓库同级的 client/openiothub_service），所以用 path 依赖；
   # 拆为独立仓库 / 发布到 pub 后改为 git 或版本依赖。
   openiothub_service:
@@ -46,7 +41,6 @@ dependencies:
 
   # 数据存储
   shared_preferences: ^2.1.1
-  path_provider: ^2.0.2
 
   # 状态管理
   provider: ^6.0.2

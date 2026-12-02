@@ -1221,13 +1221,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "1.2.4"
-  openiothub_mobile_service:
-    dependency: "direct main"
-    description:
-      path: "packages/openiothub_mobile_service"
-      relative: true
-    source: path
-    version: "0.0.10+5"
   openiothub_service:
     dependency: "direct main"
     description:
@@ -1284,7 +1277,7 @@ packages:
     source: hosted
     version: "1.1.0"
   path_provider:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: path_provider
       sha256: "50c5dd5b6e1aaf6fb3a78b33f6aa3afca52bf903a8a5298f53101fdaee55bbcd"

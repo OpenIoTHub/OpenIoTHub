@@ -2,7 +2,6 @@ name: openiothub_workspace
 
 packages:
   - .
-  - packages/openiothub_mobile_service
 
 command:
   bootstrap:
