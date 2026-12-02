@@ -13,11 +13,12 @@ class Config {
   static String gatewayGrpcIp = "127.0.0.1";
   static int gatewayGrpcPort = 55443;
 
-  // go后台服务本机webserver
+  // 访问端后台服务（进程内的 openiothub_service）在本机的地址：端口映射、内置网页都经它访问
   static String webgRpcIp = "127.0.0.1";
-  static int webgRpcPort = 2080;
-//http的api，目前主要是ssh的websocket
-  static int webRestfulPort = 2080;
+//http的api，目前主要是vnc的websocket（/proxy/ws/connect/websockify）
+//  Go 动态库（本机网关仍在用）会占用它写死的 2080，所以这里错开；
+//  启动时若端口被占用会改成实际监听的端口，见 OpenIoTHubServiceHolder.start
+  static int webRestfulPort = 2081;
 
   static String mdnsBaseTcpService = '_tcp.local.';
   static String mdnsBaseUdpService = '_udp.local.';

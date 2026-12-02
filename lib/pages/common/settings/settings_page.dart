@@ -28,13 +28,6 @@ class SettingsPageState extends State<SettingsPage> {
   bool wakeLock = false;
 
   //  New
-  final TextEditingController _grpcServiceHost = TextEditingController(
-    text: Config.webgRpcIp,
-  );
-  final TextEditingController _grpcServicePort = TextEditingController(
-    text: Config.webgRpcPort.toString(),
-  );
-
   final TextEditingController _iotManagerGrpcServiceHost =
       TextEditingController(text: Config.iotManagerGrpcIp);
 
@@ -44,24 +37,7 @@ class SettingsPageState extends State<SettingsPage> {
       languageSettingTile(context),
       themeModeSettingTile(context),
       themeColorSettingTile(context),
-      TDInput(
-        controller: _grpcServiceHost,
-        backgroundColor: Colors.white,
-        leftLabel: OpenIoTHubLocalizations.of(context).grpc_server_addr,
-        hintText: OpenIoTHubLocalizations.of(context).grpc_server_ip_or_domain,
-        onChanged: (String v) {
-          Config.webgRpcIp = v;
-        },
-      ),
-      TDInput(
-        controller: _grpcServicePort,
-        backgroundColor: Colors.white,
-        leftLabel: OpenIoTHubLocalizations.of(context).grpc_service_port,
-        hintText: OpenIoTHubLocalizations.of(context).input_grpc_service_port,
-        onChanged: (String v) {
-          Config.webgRpcPort = int.parse(v);
-        },
-      ),
+      // 访问端服务已在进程内运行，不再经 gRPC 连接，原先的「gRPC 服务地址 / 端口」两项随之移除
       TDInput(
         controller: _iotManagerGrpcServiceHost,
         backgroundColor: Colors.white,

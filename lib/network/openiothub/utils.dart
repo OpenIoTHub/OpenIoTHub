@@ -1,21 +1,20 @@
-import 'package:grpc/grpc.dart';
-import 'package:openiothub/network/openiothub/openiothub_channel.dart';
+import 'package:openiothub/network/openiothub/openiothub_service_holder.dart';
 import 'package:openiothub/network/openiothub_api.dart';
 import 'package:openiothub/core/openiothub_constants.dart';
 import 'package:openiothub_grpc_api/google/protobuf/empty.pb.dart';
 import 'package:openiothub_grpc_api/google/protobuf/wrappers.pb.dart';
-import 'package:openiothub_grpc_api/proto/mobile/mobile.pbgrpc.dart';
+import 'package:openiothub_grpc_api/proto/mobile/mobile.pb.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// 工具与配置同步：进程内直接调用 [openIoTHubService] 的 `utils`，
+/// 方法与原 gRPC `Utils` 一一对应，出错仍抛 `GrpcError`。
 class UtilApi {
+  /// 访问端服务是否可用。服务现在与界面同在一个进程内，正常情况下总是 "ok"。
   static Future<String> ping() async {
     String ret = "ok";
     try {
-      final channel = await Channel.getOpenIoTHubChannel();
-      final stub = UtilsClient(channel, options: CallOptions(timeout: Duration(seconds: 3)));
       Empty empty = Empty();
-      await stub.ping(empty);
-      channel.shutdown();
+      await openIoTHubService.utils.ping(empty);
     }catch (e){
       ret = "failed";
     }
@@ -24,27 +23,21 @@ class UtilApi {
 
   static Future<OpenIoTHubOperationResponse> syncConfigWithToken() async {
     String jwt = await getJWT();
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = UtilsClient(channel);
     IoTManagerServerAndToken ioTManagerServerAndToken =
         IoTManagerServerAndToken();
     ioTManagerServerAndToken.host = Config.iotManagerGrpcIp;
     ioTManagerServerAndToken.port = Config.iotManagerGrpcPort;
     ioTManagerServerAndToken.token = jwt;
-    OpenIoTHubOperationResponse response =
-        await stub.syncConfigWithToken(ioTManagerServerAndToken);
-    channel.shutdown();
+    OpenIoTHubOperationResponse response = await openIoTHubService.utils
+        .syncConfigWithToken(ioTManagerServerAndToken);
     return response;
   }
 
   static Future<OpenIoTHubOperationResponse> syncConfigWithJsonConfig(String config) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = UtilsClient(channel);
     StringValue stringValue = StringValue();
     stringValue.value = config;
     OpenIoTHubOperationResponse response =
-    await stub.syncConfigWithJsonConfig(stringValue);
-    channel.shutdown();
+    await openIoTHubService.utils.syncConfigWithJsonConfig(stringValue);
     return response;
   }
 
@@ -65,72 +58,56 @@ class UtilApi {
         prefs.getString(SharedPreferencesKey.openiothubGoAarConfigKey);
     if (allconfig != null) {
       netLog('UtilApi', 'loadAllConfig: $allconfig');
-      setAllConfig(allconfig);
+      await setAllConfig(allconfig);
     }
   }
 
 //获取本地的所有mdns列表
   static Future<MDNSServiceList> getAllmDNSServiceList() async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = UtilsClient(channel);
-    final response = await stub.getAllmDNSServiceList(Empty());
-    channel.shutdown();
+    final response =
+        await openIoTHubService.utils.getAllmDNSServiceList(Empty());
     netLog('UtilApi', 'getAllmDNSServiceList: ${response.mDNSServices}');
     return response;
   }
 
   //获取本地的指定条件的mdns列表
   static Future<MDNSServiceList> getOnemDNSServiceList(String type) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = UtilsClient(channel);
     StringValue sv = StringValue();
     sv.value = type;
-    final response = await stub.getmDNSServiceListByType(sv);
-    channel.shutdown();
+    final response = await openIoTHubService.utils.getmDNSServiceListByType(sv);
     netLog('UtilApi', 'getOnemDNSServiceList: ${response.mDNSServices}');
     return response;
   }
 
 //将形如：\228\184\178\229\143\163\232\189\172TCP的utf-8乱码转换成正常的中文
   static Future<String> convertOctonaryUtf8(String oldString) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = UtilsClient(channel);
     var openIoTHubStringValue = StringValue();
     openIoTHubStringValue.value = oldString;
-    final response = await stub.convertOctonaryUtf8(openIoTHubStringValue);
-    channel.shutdown();
+    final response =
+        await openIoTHubService.utils.convertOctonaryUtf8(openIoTHubStringValue);
     return response.value;
   }
 
   //获取所有的配置
   static Future<String> getAllConfig() async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = UtilsClient(channel);
     Empty empty = Empty();
-    final response = await stub.getAllConfig(empty);
-    channel.shutdown();
+    final response = await openIoTHubService.utils.getAllConfig(empty);
     return response.value;
   }
 
-  //获取本地的指定条件的mdns列表
+  //载入 getAllConfig 导出的配置
   static Future<Empty> setAllConfig(String config) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = UtilsClient(channel);
     StringValue sv = StringValue();
     sv.value = config;
-    final response = await stub.loadAllConfig(sv);
-    channel.shutdown();
+    final response = await openIoTHubService.utils.loadAllConfig(sv);
     return response;
   }
 
   //从Token字符串解析TokenModel
   static Future<TokenModel> getTokenModel(String tokenStr) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = UtilsClient(channel);
     StringValue sv = StringValue();
     sv.value = tokenStr;
-    final response = await stub.getTokenModel(sv);
-    channel.shutdown();
+    final response = await openIoTHubService.utils.getTokenModel(sv);
     return response;
   }
 }

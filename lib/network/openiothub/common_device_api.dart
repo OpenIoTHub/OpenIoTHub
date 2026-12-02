@@ -1,9 +1,9 @@
-import 'package:openiothub/network/openiothub/openiothub_channel.dart';
+import 'package:openiothub/network/openiothub/openiothub_service_holder.dart';
 import 'package:openiothub/network/openiothub_api.dart';
 import 'package:openiothub_grpc_api/google/protobuf/empty.pb.dart';
 import 'package:openiothub_grpc_api/proto/manager/hostManager.pb.dart';
 import 'package:openiothub_grpc_api/proto/manager/portManager.pb.dart';
-import 'package:openiothub_grpc_api/proto/mobile/mobile.pbgrpc.dart';
+import 'package:openiothub_grpc_api/proto/mobile/mobile.pb.dart';
 
 /// 客户端与后端一致的「同主机同网络协议远程端口重复」校验失败时抛出，由 UI 展示本地化文案。
 class RemotePortDuplicateException implements Exception {
@@ -13,6 +13,8 @@ class RemotePortDuplicateException implements Exception {
   String toString() => 'RemotePortDuplicateException';
 }
 
+/// 主机与端口映射管理：进程内直接调用 [openIoTHubService] 的 `commonDeviceManager`，
+/// 方法与原 gRPC `CommonDeviceManager` 一一对应，出错仍抛 `GrpcError`。
 class CommonDeviceApi {
   /// 与后端一致：同一主机下，同一网络协议（TCP / UDP）的远程端口不可重复；TCP 与 UDP 可同号。
   /// FTP 走 TCP，与 [getAllTCP] / [getAllFTP] 列表一并校验。
@@ -63,11 +65,9 @@ class CommonDeviceApi {
 
   //设置设备的物理地址
   static Future setDeviceMac(Device device) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = CommonDeviceManagerClient(channel);
-    final response = await stub.setDeviceMac(device);
+    final response =
+        await openIoTHubService.commonDeviceManager.setDeviceMac(device);
     netLog('CommonDeviceApi', '$response');
-    channel.shutdown();
     //服务器同步
     HostInfo hostInfo = HostInfo();
     hostInfo.uUID = device.uuid;
@@ -77,21 +77,17 @@ class CommonDeviceApi {
 
 //  设备网络唤醒
   static Future wakeOnLAN(Device device) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = CommonDeviceManagerClient(channel);
-    final response = await stub.wakeOnLAN(device);
+    final response =
+        await openIoTHubService.commonDeviceManager.wakeOnLAN(device);
     netLog('CommonDeviceApi', '$response');
-    channel.shutdown();
   }
 
   //设备的操作:增删
 //  rpc AddDevice (Device) returns (Empty) {}
   static Future createOneDevice(Device device) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = CommonDeviceManagerClient(channel);
-    final response = await stub.addDevice(device);
+    final response =
+        await openIoTHubService.commonDeviceManager.addDevice(device);
     netLog('CommonDeviceApi', '$response');
-    channel.shutdown();
     //服务器同步
     HostInfo hostInfo = HostInfo();
     hostInfo.uUID = device.uuid;
@@ -105,11 +101,9 @@ class CommonDeviceApi {
 
 //  rpc DelDevice (Device) returns (Empty) {}
   static Future deleteOneDevice(Device device) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = CommonDeviceManagerClient(channel);
-    final response = await stub.delDevice(device);
+    final response =
+        await openIoTHubService.commonDeviceManager.delDevice(device);
     netLog('CommonDeviceApi', '$response');
-    channel.shutdown();
     //服务器同步
     HostInfo hostInfo = HostInfo();
     hostInfo.uUID = device.uuid;
@@ -118,11 +112,9 @@ class CommonDeviceApi {
 
 //  rpc GetAllDevice (Empty) returns (DeviceList) {}
   static Future<DeviceList> getAllDevice() async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = CommonDeviceManagerClient(channel);
-    final response = await stub.getAllDevice(Empty());
+    final response =
+        await openIoTHubService.commonDeviceManager.getAllDevice(Empty());
     netLog('CommonDeviceApi', '$response');
-    channel.shutdown();
     return response;
   }
 
@@ -137,11 +129,9 @@ class CommonDeviceApi {
       throw const RemotePortDuplicateException();
     }
     config.uuid = getOneUUID();
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = CommonDeviceManagerClient(channel);
-    final response = await stub.createOneTCP(config);
+    final response =
+        await openIoTHubService.commonDeviceManager.createOneTCP(config);
     netLog('CommonDeviceApi', '$response');
-    channel.shutdown();
     //服务器同步
     PortInfo portInfo = PortInfo();
     portInfo.uUID = config.uuid;
@@ -159,10 +149,9 @@ class CommonDeviceApi {
 
 //  rpc DeleteOneTCP (PortConfig) returns (Empty) {}
   static Future deleteOneTCP(PortConfig config) async {
-    final channel = await Channel.getOpenIoTHubChannel();
     try {
-      final stub = CommonDeviceManagerClient(channel);
-      final response = await stub.deleteOneTCP(config);
+      final response =
+          await openIoTHubService.commonDeviceManager.deleteOneTCP(config);
       netLog('CommonDeviceApi', '$response');
       PortInfo portInfo = PortInfo();
       portInfo.uUID = config.uuid;
@@ -175,8 +164,6 @@ class CommonDeviceApi {
         stackTrace: st,
       );
       rethrow;
-    } finally {
-      channel.shutdown();
     }
   }
 
@@ -195,21 +182,17 @@ class CommonDeviceApi {
 
 //  rpc GetOneTCP (PortConfig) returns (PortConfig) {}
   static Future<PortConfig> getOneTCP(PortConfig config) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = CommonDeviceManagerClient(channel);
-    final response = await stub.getOneTCP(config);
+    final response =
+        await openIoTHubService.commonDeviceManager.getOneTCP(config);
     netLog('CommonDeviceApi', '$response');
-    channel.shutdown();
     return response;
   }
 
 //  rpc GetAllTCP (Device) returns (PortList) {}
   static Future<PortList> getAllTCP(Device device) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = CommonDeviceManagerClient(channel);
-    final response = await stub.getAllTCP(device);
+    final response =
+        await openIoTHubService.commonDeviceManager.getAllTCP(device);
     netLog('CommonDeviceApi', '$response');
-    channel.shutdown();
     return response;
   }
 
@@ -224,11 +207,9 @@ class CommonDeviceApi {
       throw const RemotePortDuplicateException();
     }
     config.uuid = getOneUUID();
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = CommonDeviceManagerClient(channel);
-    final response = await stub.createOneUDP(config);
+    final response =
+        await openIoTHubService.commonDeviceManager.createOneUDP(config);
     netLog('CommonDeviceApi', '$response');
-    channel.shutdown();
     //服务器同步
     PortInfo portInfo = PortInfo();
     portInfo.uUID = config.uuid;
@@ -246,10 +227,9 @@ class CommonDeviceApi {
 
 //  rpc DeleteOneUDP (PortConfig) returns (Empty) {}
   static Future deleteOneUDP(PortConfig config) async {
-    final channel = await Channel.getOpenIoTHubChannel();
     try {
-      final stub = CommonDeviceManagerClient(channel);
-      final response = await stub.deleteOneUDP(config);
+      final response =
+          await openIoTHubService.commonDeviceManager.deleteOneUDP(config);
       netLog('CommonDeviceApi', '$response');
       PortInfo portInfo = PortInfo();
       portInfo.uUID = config.uuid;
@@ -262,28 +242,22 @@ class CommonDeviceApi {
         stackTrace: st,
       );
       rethrow;
-    } finally {
-      channel.shutdown();
     }
   }
 
 //  rpc GetOneUDP (PortConfig) returns (PortConfig) {}
   static Future<PortConfig> getOneUDP(PortConfig config) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = CommonDeviceManagerClient(channel);
-    final response = await stub.getOneUDP(config);
+    final response =
+        await openIoTHubService.commonDeviceManager.getOneUDP(config);
     netLog('CommonDeviceApi', '$response');
-    channel.shutdown();
     return response;
   }
 
 //  rpc GetAllUDP (Device) returns (PortList) {}
   static Future<PortList> getAllUDP(Device device) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = CommonDeviceManagerClient(channel);
-    final response = await stub.getAllUDP(device);
+    final response =
+        await openIoTHubService.commonDeviceManager.getAllUDP(device);
     netLog('CommonDeviceApi', '$response');
-    channel.shutdown();
     return response;
   }
 
@@ -298,11 +272,9 @@ class CommonDeviceApi {
       throw const RemotePortDuplicateException();
     }
     config.uuid = getOneUUID();
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = CommonDeviceManagerClient(channel);
-    final response = await stub.createOneFTP(config);
+    final response =
+        await openIoTHubService.commonDeviceManager.createOneFTP(config);
     netLog('CommonDeviceApi', '$response');
-    channel.shutdown();
     //服务器同步
     PortInfo portInfo = PortInfo();
     portInfo.uUID = config.uuid;
@@ -320,10 +292,9 @@ class CommonDeviceApi {
 
 //  rpc DeleteOneFTP (PortConfig) returns (Empty) {}
   static Future deleteOneFTP(PortConfig config) async {
-    final channel = await Channel.getOpenIoTHubChannel();
     try {
-      final stub = CommonDeviceManagerClient(channel);
-      final response = await stub.deleteOneFTP(config);
+      final response =
+          await openIoTHubService.commonDeviceManager.deleteOneFTP(config);
       netLog('CommonDeviceApi', '$response');
       PortInfo portInfo = PortInfo();
       portInfo.uUID = config.uuid;
@@ -336,28 +307,22 @@ class CommonDeviceApi {
         stackTrace: st,
       );
       rethrow;
-    } finally {
-      channel.shutdown();
     }
   }
 
 //  rpc GetOneFTP (PortConfig) returns (PortConfig) {}
   static Future<PortConfig> getOneFTP(PortConfig config) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = CommonDeviceManagerClient(channel);
-    final response = await stub.getOneFTP(config);
+    final response =
+        await openIoTHubService.commonDeviceManager.getOneFTP(config);
     netLog('CommonDeviceApi', '$response');
-    channel.shutdown();
     return response;
   }
 
 //  rpc GetAllFTP (Device) returns (PortList) {}
   static Future<PortList> getAllFTP(Device device) async {
-    final channel = await Channel.getOpenIoTHubChannel();
-    final stub = CommonDeviceManagerClient(channel);
-    final response = await stub.getAllFTP(device);
+    final response =
+        await openIoTHubService.commonDeviceManager.getAllFTP(device);
     netLog('CommonDeviceApi', '$response');
-    channel.shutdown();
     return response;
   }
 }

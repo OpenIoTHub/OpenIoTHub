@@ -1,19 +1,17 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:isolate';
 
 import 'package:flutter/material.dart';
 import 'package:jaguar/jaguar.dart';
 import 'package:jaguar_flutter_asset/jaguar_flutter_asset.dart';
 import 'package:openiothub/app/service/internal_plugin_service.dart';
+import 'package:openiothub/app/service/local_gateway_service.dart';
 import 'package:openiothub/utils/app/check_auth.dart' as check;
 import 'package:openiothub/ads/openiothub_ads.dart';
+import 'package:openiothub/network/openiothub/openiothub_service_holder.dart';
 import 'package:openiothub/network/openiothub_api.dart';
 import 'package:openiothub/core/openiothub_constants.dart';
 import 'package:openiothub_grpc_api/google/protobuf/wrappers.pb.dart';
-import 'package:openiothub_mobile_service/openiothub_mobile_service.dart'
-    as openiothub_mobile_service;
-import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 import 'package:wechat_kit/wechat_kit.dart';
@@ -37,45 +35,17 @@ Future<void> init() async {
   }));
 }
 
-/// 同一 Android 进程内若因前台服务等未退出而再次执行 [main]，不得重复 [Isolate.spawn] 调用原生
-/// [openiothub_mobile_service.run]，否则 Go 层易崩溃，表现为再次点开图标闪退。
-@pragma('vm:entry-point')
-void openIoTHubMobileServiceIsolateEntry(Object? message) {
-  RandomAccessFile? raf;
-  if (message is String && message.isNotEmpty) {
-    try {
-      final file = File(message);
-      file.parent.createSync(recursive: true);
-      raf = file.openSync(mode: FileMode.write);
-      raf.lockSync(FileLock.exclusive);
-      debugPrint(
-        '[OpenIoTHub][mobile_isolate] acquired lock, starting native Run()',
-      );
-    } catch (e) {
-      debugPrint(
-        '[OpenIoTHub][mobile_isolate] lock held by existing isolate, skip Run(): $e',
-      );
-      try {
-        raf?.closeSync();
-      } catch (_) {}
-      return;
-    }
-  }
-  openiothub_mobile_service.run();
-}
-
+/// 启动后台服务：访问端服务（纯 Dart，进程内）与本机网关。
 Future<void> initBackgroundService() async {
+  // 访问端服务不再依赖 Go Isolate：这里只需打开内置网页（VNC 等）要用的本机 WebSocket API，
+  // 网关会话在 [loadConfig] 同步配置时建立。
   try {
-    if (Platform.isAndroid) {
-      final Directory dir = await getTemporaryDirectory();
-      final String lockPath = '${dir.path}/openiothub_mobile_service.lock';
-      await Isolate.spawn(openIoTHubMobileServiceIsolateEntry, lockPath);
-    } else {
-      await Isolate.spawn(openIoTHubMobileServiceIsolateEntry, null);
-    }
+    await OpenIoTHubServiceHolder.start();
   } catch (e, st) {
     debugPrint('initBackgroundService: $e\n$st');
   }
+  // 本机网关暂时仍由 Go 动态库提供
+  await startLocalGatewayService();
 }
 
 Future<void> initHttpAssets() async {
