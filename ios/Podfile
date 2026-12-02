@@ -40,5 +40,13 @@ end
 post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
+    target.build_configurations.each do |config|
+      # Xcode 27 / Flutter 3.47 要求 iOS 至少 15.0；本工程 Podfile 为 15.5。
+      # 低于该版本的 Pod（含资源包默认 9.0/11.0）会直接导致 xcodebuild 失败。
+      current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+      if current.nil? || current.to_f < 15.5
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.5'
+      end
+    end
   end
 end

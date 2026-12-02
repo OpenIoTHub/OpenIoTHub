@@ -331,7 +331,7 @@ class CustomThemes {
         ),
         unselectedLabelStyle: const TextStyle(fontSize: 11),
       ),
-      bottomAppBarTheme: const BottomAppBarTheme(color: Colors.white),
+      bottomAppBarTheme: const BottomAppBarThemeData(color: Colors.white),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: primaryColor,
         foregroundColor: Colors.white,
