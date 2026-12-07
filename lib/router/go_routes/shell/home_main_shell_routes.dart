@@ -19,6 +19,8 @@ List<RouteBase> buildHomeMainShellRoutes() {
         return null;
       },
     ),
+    // 各 Tab 同时挂在 IndexedStack 里。父级路由转场会把它们当前页的 Hero
+    // 收进同一棵子树，悬浮按钮不能再用默认 tag。
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) {
         return OpenIoTHubHomeShell(navigationShell: navigationShell);

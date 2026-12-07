@@ -101,6 +101,7 @@ class CommonDeviceListPageState extends State<CommonDeviceListPage> {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: FloatingActionButton(
+        heroTag: 'host-add',
         shape: const CircleBorder(),
         elevation: 2.0,
         tooltip:

@@ -93,6 +93,7 @@ class GatewayListPageState extends State<GatewayListPage> {
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       floatingActionButton: FloatingActionButton(
+        heroTag: 'gateway-scan',
         shape: const CircleBorder(),
         elevation: 2.0,
         tooltip: OpenIoTHubLocalizations.of(context).tooltip_scan_gateway_go_qr,

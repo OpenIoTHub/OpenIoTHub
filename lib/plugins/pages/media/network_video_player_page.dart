@@ -44,6 +44,7 @@ class VideoPlayerPageState extends State<VideoPlayerPage> {
           ),
         ),
         floatingActionButton: FloatingActionButton(
+          heroTag: 'video-playback',
           onPressed: () {
             setState(() {
               _controller.value.isPlaying
