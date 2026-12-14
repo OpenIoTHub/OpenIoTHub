@@ -1,4 +1,6 @@
 # sun-panel
 
-* 账号：admin@sun.cc
-* 密码：12345678
+[简体中文](README.zh-CN.md)
+
+* Account: admin@sun.cc
+* Password: 12345678

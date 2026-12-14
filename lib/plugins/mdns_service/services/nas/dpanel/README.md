@@ -1,4 +1,6 @@
 # DPanel
 
-* 默认账户：admin
-* 默认密码：admin
+[简体中文](README.zh-CN.md)
+
+* Default account: admin
+* Default password: admin

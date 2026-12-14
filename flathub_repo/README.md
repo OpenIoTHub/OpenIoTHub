@@ -1,3 +1,5 @@
+[简体中文](README.zh-CN.md)
+
 - [Building the Flatpak](#building-the-flatpak)
   - [Build](#build)
     - [Create Flatpak repo of the app](#create-flatpak-repo-of-the-app)

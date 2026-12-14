@@ -1,7 +1,7 @@
 # OpenIoTHUb
 ### Remote access to your network services (behind a NAT or firewall) with p2p transport
 
-[README](README.md) | [中文文档](README_zh.md)
+[简体中文](README.zh-CN.md)
 
 [Download from releases](https://github.com/OpenIoTHub/OpenIoTHub/releases)
 

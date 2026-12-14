@@ -1,1 +1,3 @@
-# 宝塔面板
+# BaoTa Panel
+
+[简体中文](README.zh-CN.md)

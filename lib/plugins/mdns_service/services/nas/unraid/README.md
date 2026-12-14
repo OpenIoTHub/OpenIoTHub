@@ -1,3 +1,5 @@
-# unraid
+# unRAID
 
-* tested onunraid v6.12.2
+[简体中文](README.zh-CN.md)
+
+* Tested on unRAID v6.12.2

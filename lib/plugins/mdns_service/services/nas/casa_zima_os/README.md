@@ -1,10 +1,12 @@
-## CasaOS、ZImaOS云亿连插件
+# CasaOS and ZimaOS plugin
 
-* 登录
-* 获取系统信息
-* 应用市场安装应用
-* 获取已安装的APP及应用市场中的APP，可以跳转已安装APP的页面、APP更新、卸载、关闭，重启
-* 文件管理应用的页面本地实现
-* 用户信息
-* 系统设置
-* 终端
+[简体中文](README.zh-CN.md)
+
+* Sign in
+* Read system information
+* Install apps from the app market
+* List installed apps and apps in the market. From there you can open an installed app's page, update, uninstall, stop, or restart it
+* The file-manager page is implemented locally
+* User information
+* System settings
+* Terminal

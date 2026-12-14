@@ -1,6 +1,8 @@
-# 1panel
+# 1Panel
 
-* 默认端口：10086
-* 默认账户：1panel
-* 默认密码：1panel_password
-* 默认入口：/entrance
+[简体中文](README.zh-CN.md)
+
+* Default port: 10086
+* Default account: 1panel
+* Default password: 1panel_password
+* Default entrance: `/entrance`
